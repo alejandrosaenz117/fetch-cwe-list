@@ -59,9 +59,9 @@ All find tools auto-fetch and cache the CWE list on first invocation. Results ar
 
 This package pins exact versions of critical dependencies for supply chain security:
 
-- `@modelcontextprotocol/sdk@1.29.0` — MCP protocol implementation
+- `@modelcontextprotocol/sdk@1.32.3` — MCP protocol implementation
 - `fetch-cwe-list@0.1.2` — Core CWE data library
-- `zod@4.3.6` — Input validation
+- `zod@4.6.7` — Input validation
 
 ## Development
 
