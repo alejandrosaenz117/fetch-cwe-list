@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.1.3](https://github.com/alejandrosaenz117/fetch-cwe-list/compare/v0.1.2...v0.1.3) (2026-12-24)
+
+
+### Features
+
+* **mcp:** release v0.1.0 with updated fetch-cwe-list dependency ([4c83fa3](https://github.com/alejandrosaenz117/fetch-cwe-list/commit/4c83fa3222874d1f8a48ef9f1d64ca13279443e2))
+
+
+### Bug Fixes
+
+* **deps:** upgrade dependencies to resolve Dependabot alerts ([#26](https://github.com/alejandrosaenz117/fetch-cwe-list/issues/26)) ([f492f58](https://github.com/alejandrosaenz117/fetch-cwe-list/commit/f492f587f62e41638bc11c13f7e09f1be93255ff))
+
+
+### Docs
+
+* **mcp:** update fetch-cwe-list dependency version in README ([db6b126](https://github.com/alejandrosaenz117/fetch-cwe-list/commit/db6b126855625d0c3dd4096455675fd2ae027209))
+
 ### [0.1.2](https://github.com/alejandrosaenz117/fetch-cwe-list/compare/v0.1.1...v0.1.2) (2026-08-29)
 
 
