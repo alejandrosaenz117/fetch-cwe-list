@@ -22,8 +22,8 @@
   },
   "license": "MIT",
   "dependencies": {
-    "fast-xml-parser": "^5.11.1",
-    "unzipper": "^0.10.11"
+    "fast-xml-parser": "^5.12.1",
+    "unzipper": "^0.12.5"
   },
   "devDependencies": {
     "@commitlint/cli": "^20.5.0",
