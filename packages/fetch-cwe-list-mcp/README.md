@@ -53,7 +53,7 @@ This starts the stdio-transport server. The protocol is JSON-RPC 2.0.
 | `find_cwe_by_name`  | Find all CWEs whose name contains a substring (case-insensitive). Auto-fetches the list.                     |
 | `find_cwe_by_capec` | Find all CWEs mapped to a CAPEC attack pattern ID. Auto-fetches the list.                                    |
 
-All find tools auto-fetch and cache the CWE list on first invocation. Results are cached in memory for 1 hour.
+The find tools search the version last loaded by `fetch_cwe_list` (`latest` if it has not been called), fetching it if needed. Each version is cached in memory for 1 hour.
 
 ## Dependencies
 

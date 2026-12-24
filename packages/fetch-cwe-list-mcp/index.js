@@ -8,20 +8,13 @@ const fetchCweList = require('fetch-cwe-list')
 // Re-export query helpers from fetch-cwe-list
 const { findById, findByName, findByCapec, clearCache } = fetchCweList
 
-// Module-level cache so all tools in the same session share the same fetched list
-let _cachedList = null
+// The version last loaded by fetch_cwe_list; the find tools search this one.
+let _activeVersion
 
+// Caching is left to the library, which keys entries by version and expires them.
 async function getCweList(version, bypassCache = false) {
-  if (!bypassCache && _cachedList !== null) {
-    return _cachedList
-  }
-  if (bypassCache) {
-    clearCache()
-    _cachedList = null
-  }
-  const list = await fetchCweList(version, { cache: !bypassCache })
-  _cachedList = list
-  return list
+  if (bypassCache) clearCache()
+  return fetchCweList(version)
 }
 
 // Input schemas (Zod)
@@ -45,7 +38,7 @@ const FindByCapecInput = z.object({
 // Create MCP server
 const server = new McpServer({
   name: 'fetch-cwe-list-mcp',
-  version: '0.1.0-alpha.0'
+  version: require('./package.json').version
 })
 
 // Register tools
@@ -59,6 +52,7 @@ server.tool(
   async (params) => {
     const { version, cache } = FetchCweListInput.parse(params ?? {})
     const list = await getCweList(version, cache === false)
+    _activeVersion = version
     return {
       content: [
         {
@@ -88,7 +82,7 @@ server.tool(
   },
   async (params) => {
     const { id } = FindByIdInput.parse(params)
-    const list = await getCweList()
+    const list = await getCweList(_activeVersion)
     const result = findById(list, id)
     return {
       content: [
@@ -111,7 +105,7 @@ server.tool(
   },
   async (params) => {
     const { pattern } = FindByNameInput.parse(params)
-    const list = await getCweList()
+    const list = await getCweList(_activeVersion)
     const results = findByName(list, pattern)
     return {
       content: [
@@ -132,7 +126,7 @@ server.tool(
   },
   async (params) => {
     const { capec_id } = FindByCapecInput.parse(params)
-    const list = await getCweList()
+    const list = await getCweList(_activeVersion)
     const results = findByCapec(list, capec_id)
     return {
       content: [
