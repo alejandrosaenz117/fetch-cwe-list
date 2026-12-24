@@ -1,9 +1,7 @@
 'use strict'
 
-const path = require('path')
-const sdkPath = path.join(__dirname, '../../node_modules/@modelcontextprotocol/sdk/dist/cjs')
-const { McpServer } = require(path.join(sdkPath, 'server/mcp.js'))
-const { StdioServerTransport } = require(path.join(sdkPath, 'server/stdio.js'))
+const { McpServer } = require('@modelcontextprotocol/sdk/server/mcp.js')
+const { StdioServerTransport } = require('@modelcontextprotocol/sdk/server/stdio.js')
 const { z } = require('zod')
 const fetchCweList = require('fetch-cwe-list')
 
