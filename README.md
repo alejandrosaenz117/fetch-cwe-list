@@ -29,7 +29,7 @@ That's it. Each entry includes parsed CWE data with enriched external references
 - **Enriched** — CAPEC mappings, CVE context, hierarchy relationships, external references
 - **Cached** — Optional 1-hour TTL cache (configurable)
 - **Query helpers** — `findById`, `findByName`, `findByCapec` for common lookups
-- **Secure** — 30s timeout, 100MB size limit, XXE protection, no shared state
+- **Secure** — download timeouts, download and extraction size limits, XXE protection, no temp files
 - **TypeScript** — Full type definitions included
 
 ## Usage
@@ -100,7 +100,7 @@ clearCache()
 - Promise resolving to array of CWE objects
 
 **Throws:**
-- Error if download fails, timeout occurs, or version not found
+- Error if the download fails or is cut off, a timeout or size limit is hit, or the version is not found
 
 ### `clearCache()`
 
@@ -119,7 +119,7 @@ Find a single CWE by its ID string.
 
 ### `findByName(cweList, pattern)`
 
-Find all CWEs whose name contains the given string (case-insensitive).
+Find all CWEs whose name or an alternate term (e.g., "SQL injection", "SSRF") contains the given string (case-insensitive).
 
 **Parameters:**
 - `cweList` — Array returned by `fetchCweList()`

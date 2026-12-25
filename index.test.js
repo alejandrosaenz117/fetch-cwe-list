@@ -1,120 +1,115 @@
+'use strict'
+
 const fs = require('fs')
-const path = require('path')
+const fetchCweList = require('./index')
+const { makeZip, mockHttps } = require('./test-helpers')
 
-describe('fetch-cwe-list security features', () => {
-  describe('30-second timeout protection', () => {
-    test('downloadCweZip includes 30s timeout in https.get options', () => {
-      const codeContent = fs.readFileSync(path.join(__dirname, 'index.js'), 'utf8')
-      expect(codeContent).toMatch(/timeout:\s*30000/)
-      expect(codeContent).toMatch(/https\.get\(url,\s*{\s*timeout:\s*30000/)
-    })
+const CATALOG = `<?xml version="1.0"?>
+<Weakness_Catalog>
+  <Weaknesses>
+    <Weakness ID="79" Name="Cross-site Scripting">
+      <Description>Uses &lt;script&gt; &custom;</Description>
+      <Related_Weaknesses><Related_Weakness Nature="ChildOf" CWE_ID="74" View_ID="1000"/></Related_Weaknesses>
+      <References><Reference External_Reference_ID="REF-1"/></References>
+    </Weakness>
+    <Weakness ID="89" Name="SQL Command">
+      <Related_Attack_Patterns><Related_Attack_Pattern CAPEC_ID="66"/></Related_Attack_Patterns>
+    </Weakness>
+  </Weaknesses>
+  <External_References>
+    <External_Reference Reference_ID="REF-1" Title="One"/>
+    <External_Reference Reference_ID="REF-2" Title="Two"/>
+  </External_References>
+</Weakness_Catalog>`
+
+const zip = makeZip({ 'cwec.xml': CATALOG })
+let mock
+
+async function serve (handler = (req, res) => res.end(zip)) {
+  mock = await mockHttps(handler)
+}
+
+afterEach(async () => {
+  fetchCweList.clearCache()
+  await mock?.close()
+  mock = undefined
+})
+
+describe('fetchCweList', () => {
+  test('downloads, parses and enriches the catalog', async () => {
+    await serve()
+    const list = await fetchCweList()
+
+    expect(list.map((cwe) => cwe.ID)).toEqual(['79', '89'])
+    expect(list[0].Hierarchy.parents).toEqual(['74'])
+    expect(list[0].References.Full_Details).toEqual([{ Reference_ID: 'REF-1', Title: 'One' }])
+    expect(list[1].CAPEC_IDs).toEqual(['66'])
+    expect(mock.urls).toEqual(['https://cwe.mitre.org/data/xml/cwec_latest.xml.zip'])
   })
 
-  describe('response size limit protection', () => {
-    test('enforces 100MB response size limit', () => {
-      const codeContent = fs.readFileSync(path.join(__dirname, 'index.js'), 'utf8')
-      expect(codeContent).toMatch(/maxContentLength\s*=\s*100\s*\*\s*1024\s*\*\s*1024/)
-      expect(codeContent).toMatch(/Response size limit exceeded/)
-    })
+  test('requests the given version', async () => {
+    await serve()
+    await fetchCweList('4.13')
+    expect(mock.urls).toEqual(['https://cwe.mitre.org/data/xml/cwec_v4.13.xml.zip'])
   })
 
-  describe('XXE prevention', () => {
-    test('XMLParser configured with processEntities: false', () => {
-      const codeContent = fs.readFileSync(path.join(__dirname, 'index.js'), 'utf8')
-      expect(codeContent).toMatch(/processEntities:\s*false/)
-    })
+  test.each(['abc', '../4.13', '4..13', '4.13/x', '4.13\\x'])('rejects version %s without a request', async (version) => {
+    await serve()
+    await expect(fetchCweList(version)).rejects.toThrow('Invalid version format')
+    expect(mock.urls).toEqual([])
   })
 
-  describe('concurrency safety', () => {
-    test('externalReferenceAry is function-scoped, not module-level', () => {
-      const codeContent = fs.readFileSync(path.join(__dirname, 'index.js'), 'utf8')
-      // Check that externalReferenceAry is declared in fetchCwec function
-      expect(codeContent).toMatch(/async function fetchCwec[\s\S]*?let externalReferenceAry\s*=\s*\[\]/)
-      // Should NOT be at module level
-      const lines = codeContent.split('\n')
-      let isModuleLevelDeclaration = false
-      for (let i = 0; i < Math.min(15, lines.length); i++) {
-        if (lines[i].includes('let externalReferenceAry')) {
-          isModuleLevelDeclaration = true
-          break
-        }
-      }
-      expect(isModuleLevelDeclaration).toBe(false)
-    })
+  test('does not expand XML entities', async () => {
+    await serve()
+    const [xss] = await fetchCweList()
+    expect(xss.Description).toBe('Uses &lt;script&gt; &custom;')
   })
 
-  describe('single reference enrichment', () => {
-    test('handles single Reference element as object', () => {
-      const codeContent = fs.readFileSync(path.join(__dirname, 'lib/enrichReferences.js'), 'utf8')
-      // Should normalize single objects to arrays
-      expect(codeContent).toMatch(/Array\.isArray\(cwe\.References\.Reference\)/)
-      expect(codeContent).toMatch(/\?\s*cwe\.References\.Reference\s*:\s*\[cwe\.References\.Reference\]/)
-    })
-
-    test('enrichReferences accepts externalReferenceAry parameter', () => {
-      const codeContent = fs.readFileSync(path.join(__dirname, 'lib/enrichReferences.js'), 'utf8')
-      expect(codeContent).toMatch(/enrichReferences\s*\(\s*cwe,\s*externalReferenceAry\s*\)/)
-    })
+  test('rejects content that is not XML', async () => {
+    await serve((req, res) => res.end(makeZip({ 'cwec.xml': 'plain text' })))
+    await expect(fetchCweList()).rejects.toThrow('valid XML')
   })
 
-  describe('error handling', () => {
-    test('timeout error handler destroys request', () => {
-      const codeContent = fs.readFileSync(path.join(__dirname, 'index.js'), 'utf8')
-      expect(codeContent).toMatch(/request\.on\('timeout'/)
-      expect(codeContent).toMatch(/request\.destroy\(\)/)
-    })
-
-    test('handles HTTP errors (404, 5xx)', () => {
-      const codeContent = fs.readFileSync(path.join(__dirname, 'index.js'), 'utf8')
-      expect(codeContent).toMatch(/statusCode\s*===\s*404/)
-      expect(codeContent).toMatch(/statusCode\s*<\s*200.*?statusCode\s*>=\s*300/)
-    })
+  test('concurrent uncached calls all succeed and write no files', async () => {
+    await serve()
+    const write = jest.spyOn(fs, 'createWriteStream')
+    const lists = await Promise.all([1, 2, 3, 4].map(() => fetchCweList('latest', { cache: false })))
+    expect(lists.map((list) => list.length)).toEqual([2, 2, 2, 2])
+    expect(mock.urls).toHaveLength(4)
+    expect(write).not.toHaveBeenCalled()
+    write.mockRestore()
   })
 
-  describe('cleanup', () => {
-    test('removes temporary files with error handling', () => {
-      const codeContent = fs.readFileSync(path.join(__dirname, 'index.js'), 'utf8')
-      expect(codeContent).toMatch(/cleanupFile\s*\(zipPath\)/)
-      expect(codeContent).toMatch(/try\s*{[\s\S]*?fs\.unlinkSync/)
-    })
+  test('caches results until clearCache is called', async () => {
+    await serve()
+    await fetchCweList()
+    await fetchCweList()
+    expect(mock.urls).toHaveLength(1)
+
+    fetchCweList.clearCache()
+    await fetchCweList()
+    expect(mock.urls).toHaveLength(2)
   })
 
-  describe('API compatibility', () => {
-    test('fetchCweList accepts optional version parameter', () => {
-      const codeContent = fs.readFileSync(path.join(__dirname, 'index.js'), 'utf8')
-      expect(codeContent).toMatch(/const fetchCweList\s*=\s*async\s*\(\s*version\s*,/)
-    })
-
-    test('exports fetchCweList as module.exports', () => {
-      const codeContent = fs.readFileSync(path.join(__dirname, 'index.js'), 'utf8')
-      expect(codeContent).toMatch(/module\.exports\s*=\s*fetchCweList/)
-    })
+  test('concurrent cached calls share one download', async () => {
+    await serve()
+    await Promise.all([fetchCweList(), fetchCweList()])
+    expect(mock.urls).toHaveLength(1)
   })
 
-  describe('cache API', () => {
-    test('clearCache is exported as a function', () => {
-      const mod = require('./index')
-      expect(typeof mod.clearCache).toBe('function')
+  test('a failed download is not cached', async () => {
+    let calls = 0
+    await serve((req, res) => {
+      if (++calls === 1) res.statusCode = 500
+      res.end(zip)
     })
-
-    test('_cache is NOT directly exposed on the export', () => {
-      const mod = require('./index')
-      expect(mod._cache).toBeUndefined()
-    })
-
-    test('cache module uses structuredClone', () => {
-      const codeContent = fs.readFileSync(path.join(__dirname, 'lib/cache.js'), 'utf8')
-      expect(codeContent).toMatch(/structuredClone/)
-    })
+    await expect(fetchCweList()).rejects.toThrow('status: 500')
+    await expect(fetchCweList()).resolves.toHaveLength(2)
   })
+})
 
-  describe('named exports', () => {
-    test('findById, findByName, findByCapec, clearCache are exported', () => {
-      const mod = require('./index')
-      expect(typeof mod.findById).toBe('function')
-      expect(typeof mod.findByName).toBe('function')
-      expect(typeof mod.findByCapec).toBe('function')
-      expect(typeof mod.clearCache).toBe('function')
-    })
+describe('exports', () => {
+  test('exposes the helpers but not the cache', () => {
+    expect(Object.keys(fetchCweList).sort()).toEqual(['clearCache', 'findByCapec', 'findById', 'findByName'])
   })
 })
