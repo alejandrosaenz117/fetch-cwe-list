@@ -2,6 +2,33 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.1.4](https://github.com/alejandrosaenz117/fetch-cwe-list/compare/v0.1.3...v0.1.4) (2026-12-25)
+
+
+### Bug Fixes
+
+* download and extract the CWE archive in memory ([5be4124](https://github.com/alejandrosaenz117/fetch-cwe-list/commit/5be4124639c247f582f76fc37feab9fb5df88b11))
+* make type definitions match the CommonJS export ([210fa5d](https://github.com/alejandrosaenz117/fetch-cwe-list/commit/210fa5d79e43aac05486750d001b4b914723eeb9))
+* match alternate terms in findByName ([cd7480b](https://github.com/alejandrosaenz117/fetch-cwe-list/commit/cd7480bf8432709501bd8f31224264d58a46957b))
+* **mcp:** resolve the SDK as a package so global installs start ([627434b](https://github.com/alejandrosaenz117/fetch-cwe-list/commit/627434ba703c8ece65d4d164eec1fb0e245ed186))
+* **mcp:** return the requested CWE version instead of the first one loaded ([641db61](https://github.com/alejandrosaenz117/fetch-cwe-list/commit/641db61d8a912cc2efc8e545847bbbc001b40309))
+
+
+### Others
+
+* **mcp:** release v0.1.1 with fetch-cwe-list 0.1.3 ([197d707](https://github.com/alejandrosaenz117/fetch-cwe-list/commit/197d707e3d185e78b1be1a70eeb9f1c1b6d27669))
+* **mcp:** release v0.1.2 ([64c2233](https://github.com/alejandrosaenz117/fetch-cwe-list/commit/64c223328e480e883400e445468c385ec4476739))
+
+
+### CI
+
+* run unit and type tests on Linux and Windows ([f88297f](https://github.com/alejandrosaenz117/fetch-cwe-list/commit/f88297f294eb3cf9888c346f4d3775c9e8400ba0))
+
+
+### Docs
+
+* correct README claims and examples ([041883b](https://github.com/alejandrosaenz117/fetch-cwe-list/commit/041883ba8b942096ea2b2a0a45c2aef81b0130f3))
+
 ### [0.1.3](https://github.com/alejandrosaenz117/fetch-cwe-list/compare/v0.1.2...v0.1.3) (2026-12-24)
 
 
