@@ -27,9 +27,9 @@ That's it. Each entry includes parsed CWE data with enriched external references
 
 - **Live data** — Always current, fetched directly from MITRE
 - **Enriched** — CAPEC mappings, CVE context, hierarchy relationships, external references
-- **Cached** — Optional 1-hour TTL cache (configurable)
+- **Cached** — In-memory for 1 hour; can be bypassed or cleared
 - **Query helpers** — `findById`, `findByName`, `findByCapec` for common lookups
-- **Secure** — download timeouts, download and extraction size limits, XXE protection, no temp files
+- **Secure** — Download timeouts (30s idle, 2 minutes total), size limits (100MB download, 200MB extracted), XXE protection, no temp files
 - **TypeScript** — Full type definitions included
 
 ## Usage
@@ -50,7 +50,7 @@ const { findById, findByName, findByCapec } = require('fetch-cwe-list')
 const cweList = await fetchCweList()
 
 const cwe79      = findById(cweList, '79')
-const injections = findByName(cweList, 'injection')
+const injections = findByName(cweList, 'injection')  // Also matches common names, e.g., 'SQL injection'
 const xssCwes    = findByCapec(cweList, '209')  // CAPEC-209: XSS Using MIME Type Mismatch
 ```
 
@@ -61,10 +61,10 @@ const cweList = await fetchCweList()
 const cwe79 = findById(cweList, '79')
 
 // CAPEC attack patterns
-console.log(cwe79.CAPEC_IDs)  // ['63', '85', '209', '588', '591', '592']
+console.log(cwe79.CAPEC_IDs)  // ['209', '588', '591', '592', '63', '85']
 
-// Hierarchy (parent weaknesses)
-console.log(cwe79.Hierarchy.parents)  // ['74']
+// Hierarchy (parent weaknesses, one per CWE view, so IDs can repeat)
+console.log([...new Set(cwe79.Hierarchy.parents)])  // ['74']
 
 // Known CVEs
 cwe79.Known_CVEs.forEach(({ id, description }) => {
@@ -72,10 +72,20 @@ cwe79.Known_CVEs.forEach(({ id, description }) => {
 })
 ```
 
+### TypeScript
+
+```typescript
+import fetchCweList, { findById, type CWEEntry } from 'fetch-cwe-list'
+
+const cweList: CWEEntry[] = await fetchCweList()
+const cwe79 = findById(cweList, '79')
+```
+
 ### Cache control
 
 ```javascript
-const { clearCache } = require('fetch-cwe-list')
+const fetchCweList = require('fetch-cwe-list')
+const { clearCache } = fetchCweList
 
 const list1 = await fetchCweList()  // Downloads, caches for 1 hour
 const list2 = await fetchCweList()  // Instant (cached)
@@ -143,7 +153,7 @@ Find all CWEs that map to a given CAPEC ID string.
 
 ## Data Structure
 
-Each CWE entry contains MITRE's fields plus enriched data after v0.1.0:
+Each CWE entry contains MITRE's fields plus this enriched data:
 
 | Field | Type | Always present | Description |
 |-------|------|---------------|-------------|
@@ -153,39 +163,40 @@ Each CWE entry contains MITRE's fields plus enriched data after v0.1.0:
 | `Hierarchy` | object | No | Parent relationships (absent if no Related_Weaknesses) |
 | `References.Full_Details` | object[] | No | Enriched external reference objects |
 
-Example entry:
+Example entry (shortened):
 
 ```javascript
 {
   ID: "79",
-  Name: "Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')",
+  Name: "Improper Neutralization of Input During Web Page Generation",
   Status: "Stable",
   Description: "...",
-  CAPEC_IDs: ['63', '85', '209', '588', '591', '592'],
+  CAPEC_IDs: ['209', '588', '591', '592', '63', '85'],
   Known_CVEs: [
     { id: 'CVE-2021-1879', description: '...' }
   ],
   Hierarchy: {
-    parents: ['74'],
+    parents: ['74', '74'],
     relationships: [
-      { nature: 'ChildOf', cweId: '74', viewId: '1000', ordinal: 'Primary' }
+      { nature: 'ChildOf', cweId: '74', viewId: '1000', ordinal: 'Primary' },
+      { nature: 'ChildOf', cweId: '74', viewId: '1003', ordinal: 'Primary' }
     ]
   },
   References: {
-    Reference: [{ External_Reference_ID: "REF-2" }],
+    Reference: [{ External_Reference_ID: "REF-709" }],
     Full_Details: [
       {
-        Reference_ID: "REF-2",
-        Author: "OWASP",
-        Title: "Cross Site Scripting (XSS)",
-        URL: "https://www.owasp.org/..."
+        Reference_ID: "REF-709",
+        Author: ["Jeremiah Grossman", "..."],
+        Title: "XSS Attacks",
+        Publication_Year: 2007
       }
     ]
   }
 }
 ```
 
-**Note:** Single references are automatically normalized to arrays and enriched just like multiple references. IDs are normalized to strings for consistency across all API surfaces.
+**Note:** `References.Full_Details` is always an array. MITRE's own fields, such as `References.Reference`, are an object when there is one item and an array when there are several. `ID` and all IDs in the enriched fields are strings.
 
 ## MCP Server
 

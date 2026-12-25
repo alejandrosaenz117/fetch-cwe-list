@@ -19,9 +19,15 @@ npx fetch-cwe-list-mcp
 
 ## Usage
 
+### With Claude Code
+
+```bash
+claude mcp add cwe -- npx -y fetch-cwe-list-mcp
+```
+
 ### With Claude Desktop
 
-Add to `~/.config/claude/claude_desktop_config.json` (macOS/Linux) or `%APPDATA%\Claude\claude_desktop_config.json` (Windows):
+Add to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) or `%APPDATA%\Claude\claude_desktop_config.json` (Windows):
 
 ```json
 {
