@@ -279,6 +279,13 @@ describe('query helpers', () => {
     expect(results.length).toBeGreaterThan(0)
   })
 
+  test('findByName finds weaknesses by their common names', () => {
+    const ids = (pattern) => findByName(cweList, pattern).map(cwe => cwe.ID)
+    expect(ids('sql injection')).toContain('89')
+    expect(ids('ssrf')).toContain('918')
+    expect(ids('csrf')).toContain('352')
+  })
+
   test('findByName is case-insensitive', () => {
     const lower = findByName(cweList, 'injection')
     const upper = findByName(cweList, 'INJECTION')
